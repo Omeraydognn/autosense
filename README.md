@@ -6,11 +6,16 @@ AI-powered vehicle audio & dashboard diagnostic assistant — Team 20, Mobile Ap
 
 **Current status and next steps: [`docs/PROGRESS.md`](docs/PROGRESS.md).**
 
-## P1 links
+## P2 links
 
+- Repository (tag `p2`): https://github.com/Omeraydognn/autosense/tree/p2
 - CI (GitHub Actions): https://github.com/Omeraydognn/autosense/actions
-- Architecture decision records: [`docs/adr/`](docs/adr/)
-- Issues board: https://github.com/Omeraydognn/autosense/issues
+- Signed release APK (GitHub Release `p2`): https://github.com/Omeraydognn/autosense/releases/tag/p2
+- Track A evaluation report: [`ml/reports/track_a_report.md`](ml/reports/track_a_report.md)
+- New P2 ADRs:
+  - [`docs/adr/0004-on-device-track-a-pure-dart-inference.md`](docs/adr/0004-on-device-track-a-pure-dart-inference.md)
+  - [`docs/adr/0005-grouped-cv-dummy-baseline-and-noise-augmentation.md`](docs/adr/0005-grouped-cv-dummy-baseline-and-noise-augmentation.md)
+  - [`docs/adr/0006-android-release-signing-without-committed-secrets.md`](docs/adr/0006-android-release-signing-without-committed-secrets.md)
 - Team agreement: [`TEAM.md`](TEAM.md)
   
 ## Repository layout

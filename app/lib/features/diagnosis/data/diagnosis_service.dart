@@ -11,6 +11,7 @@ import '../domain/guardrails.dart';
 import '../domain/report.dart';
 import '../domain/telltales.dart';
 import '../domain/urgency.dart';
+import 'audio_classifier.dart';
 
 /// What the user captured on S3, already processed on-device.
 class CaptureRequest {
@@ -46,32 +47,48 @@ abstract interface class DiagnosisService {
   Future<DiagnosticReport> diagnose(CaptureRequest request, {void Function(DiagnosisStage stage)? onStage});
 }
 
-final diagnosisServiceProvider = Provider<DiagnosisService>((ref) => MockDiagnosisService());
+final audioClassifierProvider = Provider<AudioClassifier>((ref) => OnDeviceAudioClassifier());
 
-/// Deterministic-looking fake pipeline so the UI can be built end to end
-/// before the YAMNet model and the `diagnose()` function exist.
+final diagnosisServiceProvider = Provider<DiagnosisService>(
+  (ref) => MockDiagnosisService(classifier: ref.watch(audioClassifierProvider)),
+);
+
+/// On-device Track A diagnosis service (audio classification runs locally via
+/// `OnDeviceAudioClassifier`; Track B RAG & dashboard vision remain stubbed
+/// until P3).
 class MockDiagnosisService implements DiagnosisService {
-  MockDiagnosisService({Random? random, this.stageDelay = const Duration(milliseconds: 750)})
-    : _random = random ?? Random();
+  MockDiagnosisService({
+    AudioClassifier? classifier,
+    Random? random,
+    this.stageDelay = const Duration(milliseconds: 500),
+  }) : _classifier = classifier ?? OnDeviceAudioClassifier(),
+       _random = random ?? Random();
 
+  final AudioClassifier _classifier;
   final Random _random;
   final Duration stageDelay;
 
   @override
   Future<DiagnosticReport> diagnose(CaptureRequest request, {void Function(DiagnosisStage stage)? onStage}) async {
-    for (final stage in DiagnosisStage.values) {
-      onStage?.call(stage);
-      await Future<void>.delayed(stageDelay);
-    }
-    return Guardrails.apply(_build(request));
+    onStage?.call(DiagnosisStage.perception);
+    final AudioFinding? audio = request.hasAudio ? await _classifier.classify(request.audio!) : null;
+    await Future<void>.delayed(stageDelay);
+
+    onStage?.call(DiagnosisStage.retrieval);
+    await Future<void>.delayed(stageDelay);
+
+    onStage?.call(DiagnosisStage.generation);
+    await Future<void>.delayed(stageDelay);
+
+    onStage?.call(DiagnosisStage.guardrails);
+    await Future<void>.delayed(stageDelay);
+
+    return Guardrails.apply(_build(request, audio: audio));
   }
 
-  DiagnosticReport _build(CaptureRequest req) {
+  DiagnosticReport _build(CaptureRequest req, {AudioFinding? audio}) {
     final v = req.vehicle;
     final manual = VehicleCatalog.hasManual(v.make, v.model) ? '${v.displayName} Kullanım Kılavuzu' : null;
-
-    AudioFinding? audio;
-    if (req.hasAudio) audio = _audioFor(req.recordingState!);
 
     final telltales = <TelltaleFinding>[];
     if (req.hasPhoto) telltales.add(_randomTelltale());
@@ -120,24 +137,6 @@ class MockDiagnosisService implements DiagnosisService {
       citations: citations,
       checklist: _checklist(audio, light, v),
       insufficientInfo: insufficient,
-    );
-  }
-
-  AudioFinding _audioFor(RecordingState state) {
-    final classes = EngineSoundClass.forState(state);
-    final picked = classes[_random.nextInt(classes.length)];
-    final top = 0.55 + _random.nextDouble() * 0.4;
-    final rest = classes.where((c) => c != picked).toList()..shuffle(_random);
-    final second = (1 - top) * (0.5 + _random.nextDouble() * 0.3);
-    return AudioFinding(
-      state: state,
-      label: picked,
-      confidence: top,
-      topK: [
-        ClassScore(picked, top),
-        if (rest.isNotEmpty) ClassScore(rest[0], second),
-        if (rest.length > 1) ClassScore(rest[1], (1 - top - second).clamp(0, 1)),
-      ],
     );
   }
 

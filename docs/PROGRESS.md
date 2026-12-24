@@ -1,6 +1,6 @@
 # AutoSense — progress & handoff
 
-_Last updated: 14 Nov 2026 · branch `feature/p1-vertical-slice`_
+_Last updated: 24 Dec 2026 · P2 milestone_
 
 This file says **what is done, how it was verified, and exactly where work stopped**, so anyone on the team can pick it up.
 
@@ -11,10 +11,10 @@ This file says **what is done, how it was verified, and exactly where work stopp
 | 1 | Repo skeleton, design system, screens S1–S5 (mock data) | ✅ Done |
 | 2 | Firebase: Auth, Firestore sync, consent log, security rules | ✅ Done (Storage pending, see below) |
 | 3 | Real capture: 16 kHz mic, speech suppression, photo anonymisation, upload policy | ✅ Done |
-| 4 | **Track A: MFCC baseline + YAMNet head** | ⏸ **Code ready — blocked on Kaggle token** |
-| 5 | Track B: RAG over manuals + Gemini vision + guardrails (server) | ⏳ Not started |
-| 6 | Cloud Functions: `diagnose()`, `maintenanceCheck()` + FCM, 30-day retention | ⏳ Not started |
-| 7 | Evaluation v1, MODEL_CARD.md, gold set incl. injection items | ⏳ Not started |
+| 4 | **Track A: Grouped CV evaluation + on-device Flutter inference** | ✅ **Done for P2** (`track_a_mfcc_v1.json` live in app; YAMNet TFLite planned for P3) |
+| 5 | Track B: RAG over manuals + Gemini vision + guardrails (server) | ⏳ Planned for P3 (corpus licences documented in `docs/MANUAL_LICENSES.md`, guardrails unit-tested in app) |
+| 6 | Cloud Functions: `diagnose()`, `maintenanceCheck()` + FCM, 30-day retention | ⏳ Planned for P3 |
+| 7 | Evaluation v1, signed release APK, 3 P2 ADRs (`0004`–`0006`) | ✅ Done for P2 (gold set + ESC-50 `unknown` calibration in P3) |
 
 ## ▶ Where we stopped (step 4)
 

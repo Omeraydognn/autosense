@@ -31,16 +31,31 @@ def write_markdown(r: dict, path: Path) -> None:
     for k, v in runs.items():
         L.append(f"| `{k}` | {_ci(v['macro_f1'])} | {_ci(v['macro_f1_noisy'])} | {_ci(v['noise_gap_pp'], digits=1)} |")
     d = r["yamnet_minus_baseline"]
-    L.append(f"\nPaired difference YAMNet − baseline (same 25 splits): **{_ci(d)}** (95% CI [{d['low']:.3f}, {d['high']:.3f}]).\n")
+    L.append(f"\nPaired difference YAMNet − MFCC baseline (same {p['scores']} splits): **{_ci(d)}** (95% CI [{d['low']:.3f}, {d['high']:.3f}]).")
+    if "yamnet_minus_dummy" in r:
+        dd = r["yamnet_minus_dummy"]
+        L.append(f"Paired difference YAMNet − dummy baseline (same {p['scores']} splits): **{_ci(dd)}** (95% CI [{dd['low']:.3f}, {dd['high']:.3f}]).\n")
+    else:
+        L.append("")
 
     L.append("`_state` rows restrict predictions to the classes of the recording state the user selected in the app (S3), which is how the model is used in production.\n")
 
     L.append("## Per-class F1 (mean ± 95% CI)\n")
     labels = list(runs["mfcc_logreg"]["per_class_f1"].keys())
-    L.append("| Class | Baseline | YAMNet head |")
-    L.append("|---|---|---|")
-    for lab in labels:
-        L.append(f"| {lab} | {_ci(runs['mfcc_logreg']['per_class_f1'][lab])} | {_ci(runs['yamnet_head']['per_class_f1'][lab])} |")
+    if "dummy_stratified" in runs:
+        L.append("| Class | Dummy | MFCC Baseline | YAMNet head |")
+        L.append("|---|---|---|---|")
+        for lab in labels:
+            L.append(
+                f"| {lab} | {_ci(runs['dummy_stratified']['per_class_f1'][lab])} "
+                f"| {_ci(runs['mfcc_logreg']['per_class_f1'][lab])} "
+                f"| {_ci(runs['yamnet_head']['per_class_f1'][lab])} |"
+            )
+    else:
+        L.append("| Class | Baseline | YAMNet head |")
+        L.append("|---|---|---|")
+        for lab in labels:
+            L.append(f"| {lab} | {_ci(runs['mfcc_logreg']['per_class_f1'][lab])} | {_ci(runs['yamnet_head']['per_class_f1'][lab])} |")
 
     L.append("\n## Decision (P1 targets)\n")
     for k, v in r["decision"].items():

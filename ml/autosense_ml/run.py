@@ -20,6 +20,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -146,6 +147,32 @@ def main(quick: bool = False) -> dict:
         return clean, noisy
 
     runs = {}
+    for state_aware in (False, True):
+        tag = "dummy_stratified" + ("_state" if state_aware else "")
+
+        def _make_dummy(sa: bool):
+            def _run_dummy(tr, ytr, te, seed):
+                clf = DummyClassifier(strategy="stratified", random_state=seed).fit(np.zeros((len(tr), 1)), ytr)
+                if sa:
+                    # Stratified random draw restricted to the state's eligible classes
+                    rng = np.random.default_rng(seed * 100 + len(te))
+                    out = []
+                    for s in states[te]:
+                        eligible = classes_for_state(s)
+                        counts = np.array([(ytr == c).sum() for c in eligible], dtype=float)
+                        probs = counts / counts.sum() if counts.sum() > 0 else np.ones(len(eligible)) / len(eligible)
+                        out.append(rng.choice(eligible, p=probs))
+                    return np.array(out)
+                return clf.predict(np.zeros((len(te), 1)))
+
+            return _run_dummy
+
+        dummy_fn = _make_dummy(state_aware)
+        t = time.time()
+        runs[tag] = run_protocol(tag, y, groups, labels, dummy_fn, dummy_fn, seeds=seeds)
+        s = runs[tag].summary()
+        print(f"  {tag:22s} macro-F1 {mean_ci(runs[tag].macro_f1)}  noisy gap {s['noise_gap_pp']['mean']:.1f} pp  ({time.time() - t:.0f}s)")
+
     for name, feats, key, aug, c in [
         ("mfcc_logreg", mfcc, "mfcc", None, 1.0),
         ("yamnet_head", yam_clean, "yamnet", yam_aug, 0.5),
@@ -159,6 +186,7 @@ def main(quick: bool = False) -> dict:
             print(f"  {tag:22s} macro-F1 {mean_ci(runs[tag].macro_f1)}  noisy gap {s['noise_gap_pp']['mean']:.1f} pp  ({time.time() - t:.0f}s)")
 
     diff = paired_difference(runs["yamnet_head"], runs["mfcc_logreg"])
+    diff_vs_dummy = paired_difference(runs["yamnet_head"], runs["dummy_stratified"])
     results = {
         "dataset": {
             "clips": int(len(df)),
@@ -176,15 +204,16 @@ def main(quick: bool = False) -> dict:
         },
         "runs": {k: v.summary() for k, v in runs.items()},
         "yamnet_minus_baseline": diff.to_dict(),
+        "yamnet_minus_dummy": diff_vs_dummy.to_dict(),
     }
     keep = results["runs"]["yamnet_head"]["macro_f1"]
     base = results["runs"]["mfcc_logreg"]["macro_f1"]
     results["decision"] = {
         "p1_target_macro_f1": 0.70,
-        "yamnet_meets_target": keep["mean"] >= 0.70,
-        "yamnet_above_baseline_ci": keep["mean"] > base["high"],
-        "paired_difference_positive": diff.low > 0,
-        "noise_gap_within_10pp": results["runs"]["yamnet_head"]["noise_gap_pp"]["mean"] <= 10,
+        "yamnet_meets_target": bool(keep["mean"] >= 0.70),
+        "yamnet_above_baseline_ci": bool(keep["mean"] > base["high"]),
+        "paired_difference_positive": bool(diff.low > 0),
+        "noise_gap_within_10pp": bool(results["runs"]["yamnet_head"]["noise_gap_pp"]["mean"] <= 10),
     }
 
     print("6/6 reports")

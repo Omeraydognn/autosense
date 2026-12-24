@@ -240,7 +240,7 @@ class _Findings extends StatelessWidget {
                   ),
                   const Gap(Space.sm + 2),
                 ],
-                Text('YAMNet · cihaz üzerinde', style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Text('Track A (MFCC) · cihaz üzerinde', style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
               ],
             ),
           ),
