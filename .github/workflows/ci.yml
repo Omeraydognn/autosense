@@ -44,7 +44,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install -g firebase-tools
+      - run: npm install -g firebase-tools@15.40.0
       - run: npm ci
         working-directory: tests/rules
       - run: npm test
